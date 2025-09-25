@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Agent - Digital Transformation Advisor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            max-width: 900px;
+            width: 100%;
+            padding: 2rem;
+            margin: 2rem;
+            background-color: #ffffff;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease-in-out;
+        }
+        .container:hover {
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.08);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+        .input-area {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .response-area {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background-color: #f9fafb;
+            border-radius: 1rem;
+            border: 1px solid #e5e7eb;
+            white-space: pre-wrap;
+            min-height: 100px;
+            line-height: 1.6;
+            overflow-wrap: break-word;
+        }
+        .loading-indicator {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 1rem;
+        }
+        .dot {
+            width: 10px;
+            height: 10px;
+            background-color: #4b5563;
+            border-radius: 50%;
+            margin: 0 5px;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .dot1 { animation-delay: -0.32s; }
+        .dot2 { animation-delay: -0.16s; }
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1 class="text-3xl font-bold text-gray-800">AI-Powered Digital Transformation Advisor</h1>
+            <p class="mt-2 text-lg text-gray-600">
+                Enter a business or government challenge and get a blockchain-based solution.
+            </p>
+        </header>
+
+        <div class="input-area">
+            <textarea id="promptInput" rows="6" class="p-4 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="E.g., What are the challenges of managing public records and how can blockchain help?"></textarea>
+            <button id="generateButton" class="w-full bg-blue-600 text-white font-semibold py-3 rounded-xl hover:bg-blue-700 transition duration-200 shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50">
+                Generate Solution
+            </button>
+        </div>
+
+        <div id="loadingIndicator" class="loading-indicator hidden">
+            <div class="dot dot1"></div>
+            <div class="dot dot2"></div>
+            <div class="dot dot3"></div>
+        </div>
+
+        <div id="responseOutput" class="response-area mt-4">
+            The AI-powered solution will appear here.
+        </div>
+        
+        <div class="mt-8 text-center text-gray-500 text-sm">
+            <p>
+                
+            </p>
+            <p class="mt-1">
+                
+            </p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const promptInput = document.getElementById('promptInput');
+            const generateButton = document.getElementById('generateButton');
+            const responseOutput = document.getElementById('responseOutput');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+
+            const API_KEY = "AIzaSyA7hR-hpmanvH4WIotdUFG-TItYlEugBZQ"; // This is where the API key is provided at runtime.
+            const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${API_KEY}`;
+
+            generateButton.addEventListener('click', async () => {
+                const userQuery = promptInput.value.trim();
+                if (!userQuery) {
+                    responseOutput.innerText = "Please enter a query.";
+                    return;
+                }
+
+                // Show loading indicator
+                loadingIndicator.classList.remove('hidden');
+                generateButton.disabled = true;
+                responseOutput.innerText = '';
+
+                try {
+                    const systemPrompt = "You are an expert on blockchain technology, digital transformation, and public governance. Provide a detailed, professional, and well-structured analysis of the user's query, including potential blockchain solutions, benefits, and implementation challenges. The response should be in English.";
+                    const payload = {
+                        contents: [{ parts: [{ text: userQuery }] }],
+                        systemInstruction: { parts: [{ text: systemPrompt }] },
+                    };
+
+                    let retryCount = 0;
+                    const maxRetries = 3;
+
+                    const fetchData = async () => {
+                        const response = await fetch(API_URL, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (!response.ok) {
+                            if (response.status === 429 && retryCount < maxRetries) {
+                                const delay = Math.pow(2, retryCount) * 1000;
+                                console.warn(`API rate limit exceeded. Retrying in ${delay / 1000} seconds...`);
+                                await new Promise(resolve => setTimeout(resolve, delay));
+                                retryCount++;
+                                return fetchData(); // Recursive retry
+                            }
+                            throw new Error(`API response error: ${response.statusText}`);
+                        }
+                        return response.json();
+                    };
+
+                    const result = await fetchData();
+                    const aiResponse = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                    if (aiResponse) {
+                        responseOutput.innerText = aiResponse;
+                    } else {
+                        responseOutput.innerText = "Error: Could not retrieve a valid response from the AI.";
+                    }
+
+                } catch (error) {
+                    console.error('API call failed:', error);
+                    responseOutput.innerText = `An error occurred: ${error.message}`;
+                } finally {
+                    // Hide loading indicator
+                    loadingIndicator.classList.add('hidden');
+                    generateButton.disabled = false;
+                }
+            });
+        });
+    </script>
+</body>
+</html>
